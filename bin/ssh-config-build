@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=../lib/compose.sh
+. "$SCRIPT_DIR/../lib/compose.sh"
+
+fragment_dir="config/fragments"
+order_file="config/order.txt"
+output_file=""
+check_only=0
+
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --dir)
+      [ "$#" -ge 2 ] || { compose_die "missing value for --dir" 2; exit 2; }
+      fragment_dir="$2"
+      shift 2
+      ;;
+    --order)
+      [ "$#" -ge 2 ] || { compose_die "missing value for --order" 2; exit 2; }
+      order_file="$2"
+      shift 2
+      ;;
+    --output)
+      [ "$#" -ge 2 ] || { compose_die "missing value for --output" 2; exit 2; }
+      output_file="$2"
+      shift 2
+      ;;
+    --check)
+      check_only=1
+      shift
+      ;;
+    --help|-h)
+      compose_usage
+      exit 0
+      ;;
+    *)
+      compose_die "unknown option: $1" 2
+      exit 2
+      ;;
+  esac
+done
+
+if [ "$check_only" -eq 1 ]; then
+  compose_build "$fragment_dir" "$order_file" >/dev/null
+  printf 'ssh-config-build: %s is valid\n' "$order_file"
+  exit 0
+fi
+
+if [ -n "$output_file" ]; then
+  compose_build "$fragment_dir" "$order_file" > "$output_file"
+else
+  compose_build "$fragment_dir" "$order_file"
+fi
